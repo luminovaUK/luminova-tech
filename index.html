@@ -145,6 +145,17 @@ cinePart(new T.BoxGeometry(.075,.025,.15),cameraBody,0,.137,-.025);
 cinePart(new T.BoxGeometry(.025,.075,.10),cameraTrim,-.11,.015,-.035);
 cinePart(new T.BoxGeometry(.008,.045,.055),lensGlow,-.125,.015,-.035);
 
+// Rear-mounted military-style identification plate. Increment for each visual release.
+const visualSerial='HV-028';
+const tagCanvas=document.createElement('canvas');tagCanvas.width=512;tagCanvas.height=256;
+const tc=tagCanvas.getContext('2d');tc.beginPath();tc.roundRect(8,8,496,240,48);tc.clip();
+const metal=tc.createLinearGradient(0,0,0,256);metal.addColorStop(0,'#e1e5e9');metal.addColorStop(.5,'#9ba6ae');metal.addColorStop(1,'#c6cdd2');tc.fillStyle=metal;tc.fillRect(0,0,512,256);
+for(let y=12;y<248;y+=3){tc.fillStyle=y%9===0?'#ffffff24':'#34434d12';tc.fillRect(0,y,512,1);}
+tc.strokeStyle='#5e6973';tc.lineWidth=5;tc.beginPath();tc.roundRect(15,15,482,226,40);tc.stroke();
+tc.fillStyle='#36414a';tc.beginPath();tc.arc(47,128,13,0,Math.PI*2);tc.fill();
+tc.textAlign='center';tc.font='bold 35px monospace';tc.fillText('LUMINOVA',280,83);tc.font='bold 70px monospace';tc.fillText(visualSerial,280,170);
+const tagTexture=new T.CanvasTexture(tagCanvas);tagTexture.colorSpace=T.SRGBColorSpace;
+const tag=cinePart(new T.PlaneGeometry(.174,.087),new T.MeshBasicMaterial({map:tagTexture,transparent:true,alphaTest:.5}),0,-.005,-.118);tag.rotation.y=Math.PI;
 scene.add(new T.AmbientLight(0xffffff,1.5));const light=new T.PointLight(0xffaaff,12);scene.add(light);const blue=new T.DirectionalLight(0x55bfff,3);blue.position.set(-3,2,4);scene.add(blue);
 const v=(x,y,z)=>new T.Vector3(x,y,z);
 const flight=new T.CatmullRomCurve3([v(-1.65,.65,1.35),v(-.82,.95,.75),v(-.65,.32,.65),v(-.42,.02,.62),v(.02,-.12,.65),v(.48,-.38,.62),v(1.12,-.35,.72),v(1.55,.35,.9),v(.85,.85,-.85),v(-.85,.85,-.9)],true,'centripetal');
