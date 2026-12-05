@@ -12,83 +12,41 @@ html{scroll-behavior:smooth}body{background:#101116}main{padding-top:96px}header
 (async()=>{const host=document.querySelector('.hero-mark');if(!host||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
 try{const T=await import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js');const scene=new T.Scene(), camera=new T.PerspectiveCamera(35,1,.012,100);camera.position.set(0,0,7.8);
 const renderer=new T.WebGLRenderer({alpha:true,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.domElement.className='hv-orbit';host.append(renderer.domElement);
-const group=new T.Group();scene.add(group);const shape=new T.Shape();const pts=[[35,43],[76,20],[76,82],[164,132],[164,70],[205,47],[205,165],[164,189],[164,158],[76,108],[76,140],[35,163]];pts.forEach(([x,y],i)=>shape[i?'lineTo':'moveTo']((x-120)/85,(105-y)/85));shape.closePath();
-const geo=new T.ExtrudeGeometry(shape,{depth:.20,bevelEnabled:true,bevelSize:.025,bevelThickness:.025,bevelSegments:2,steps:1});geo.translate(0,0,-.10);
-const colors=new Float32Array(geo.attributes.position.count*3);const a=new T.Color('#35bdf5'),b=new T.Color('#8d70ff'),c=new T.Color('#ff9d88');for(let i=0;i<geo.attributes.position.count;i++){const x=geo.attributes.position.getX(i),y=geo.attributes.position.getY(i),v=T.MathUtils.clamp((x+y*.4+1.3)/2.6,0,1);const col=v<.5?a.clone().lerp(b,v*2):b.clone().lerp(c,(v-.5)*2);col.toArray(colors,i*3)}geo.setAttribute('color',new T.BufferAttribute(colors,3));
-group.add(new T.Mesh(geo,new T.MeshPhysicalMaterial({vertexColors:true,transparent:true,opacity:.24,metalness:.55,roughness:.09,clearcoat:1,side:T.DoubleSide,depthWrite:false})));
-const edges=new T.EdgesGeometry(geo,35);const ec=[];for(let i=0;i<edges.attributes.position.count;i++){const x=edges.attributes.position.getX(i),y=edges.attributes.position.getY(i),v=T.MathUtils.clamp((x+y*.4+1.3)/2.6,0,1);(v<.5?a.clone().lerp(b,v*2):b.clone().lerp(c,(v-.5)*2)).toArray(ec,i*3)}edges.setAttribute('color',new T.Float32BufferAttribute(ec,3));group.add(new T.LineSegments(edges,new T.LineBasicMaterial({vertexColors:true})));
-
-// Architectural glazing details, clipped to the existing H silhouette.
-const facade=new T.Group();group.add(facade);
-const mullion=new T.LineBasicMaterial({color:0xbadfff,transparent:true,opacity:.48});
-const transom=new T.LineBasicMaterial({color:0xc6b5ff,transparent:true,opacity:.36});
-function detailLine(x1,y1,x2,y2,mat){for(const z of [-.126,.126]){const g=new T.BufferGeometry().setFromPoints([new T.Vector3((x1-120)/85,(105-y1)/85,z),new T.Vector3((x2-120)/85,(105-y2)/85,z)]);facade.add(new T.Line(g,mat));}}
-for(const x of [45,55,65])detailLine(x,43-(x-35)*23/41,x,163-(x-35)*23/41,mullion);
-for(const x of [174,184,194])detailLine(x,70-(x-164)*23/41,x,189-(x-164)*24/41,mullion);
-for(const y of [56,76,96,116,136,156])detailLine(35,y,76,y-23,transom);
-for(const y of [83,103,123,143,163,183])detailLine(164,y,205,y-23,transom);
-for(let x=87;x<164;x+=11){const y=82+(x-76)*50/88;detailLine(x,y,x,y+26,mullion);}
-for(const d of [7,20])detailLine(76,82+d,164,132+d,transom);
-
-// T5-inspired curved roof detailing, within the existing architectural masses.
-const roofMat=new T.MeshStandardMaterial({color:0x9eacc9,metalness:.65,roughness:.27});
-for(const [x0,y0] of [[35,43],[164,70]]){
- const vertices=[],indices=[];
- for(let i=0;i<=16;i++){const u=i/16,x=x0+41*u,y=y0-23*u+2.8-2.8*Math.sin(Math.PI*u);for(const z of [-.126,.126])vertices.push((x-120)/85,(105-y)/85,z);if(i<16){const j=i*2;indices.push(j,j+1,j+2,j+1,j+3,j+2)}}
- const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));g.setIndex(indices);g.computeVertexNormals();const roof=new T.Mesh(g,roofMat);roof.material.side=T.DoubleSide;group.add(roof);
- for(let i=1;i<8;i++){const u=i/8,x=x0+41*u,y=y0-23*u+2.8-2.8*Math.sin(Math.PI*u);const rib=new T.BufferGeometry().setFromPoints([new T.Vector3((x-120)/85,(105-y)/85,-.128),new T.Vector3((x-120)/85,(105-y)/85,.128)]);group.add(new T.Line(rib,mullion));}
-}
-// Warm interior lighting along the enclosed pedestrian bridge.
-const warm=new T.LineBasicMaterial({color:0xffcf9a,transparent:true,opacity:.72});
-detailLine(78,105,162,153,warm);
-detailLine(78,87,162,135,warm);
-
-// Architectural miniature: luminous occupied floors and polished glazing.
+const group=new T.Group();scene.add(group);
 const architecture=new T.Group();group.add(architecture);
-const floorMat=new T.MeshStandardMaterial({color:0x8c9bb5,metalness:.72,roughness:.22,emissive:0x463024,emissiveIntensity:.35});
-const glassMat=new T.MeshPhysicalMaterial({color:0x8fcaff,metalness:.35,roughness:.09,clearcoat:1,transparent:true,opacity:.23,depthWrite:false,side:T.DoubleSide});
-function panel(x,y,w,h,angle,z,mat){const m=new T.Mesh(new T.PlaneGeometry(w/85,h/85),mat);m.position.set((x-120)/85,(105-y)/85,z);m.rotation.z=angle;architecture.add(m);return m;}
-const slope=Math.atan2(50,88);
-for(const [x,y] of [[55.5,43],[184.5,70]]){
-
- for(const z of [-.132,.132])for(let i=0;i<4;i++)for(let j=0;j<5;j++){const xx=x-15+i*10,yy=y+9+j*21-(xx-(x-20.5))*23/41;panel(xx,yy,9.5,18,0,z,glassMat);}
-}
-const bridge=new T.Mesh(new T.BoxGeometry(Math.hypot(88,50)/85,.025,.24),floorMat);bridge.position.set(0,(105-131)/85,0);bridge.rotation.z=-slope;architecture.add(bridge);
-const ceiling=bridge.clone();ceiling.position.y+=.27;architecture.add(ceiling);
-const lampMat=new T.MeshBasicMaterial({color:0xffd6a0});
-for(let i=0;i<8;i++){const x=82+i*11,y=82+(x-76)*50/88+5;const lamp=new T.Mesh(new T.BoxGeometry(.045,.012,.15),lampMat);lamp.position.set((x-120)/85,(105-y)/85,0);architecture.add(lamp);}
-
-// Complete spatial arrangements dissolve in while the camera explores the opposite tower.
+const floorMat=new T.MeshStandardMaterial({color:0x9ba9c4,metalness:.65,roughness:.23});
+const trim=new T.MeshStandardMaterial({color:0x526b99,metalness:.75,roughness:.22});
+const glass=new T.MeshPhysicalMaterial({color:0x80caff,transparent:true,opacity:.19,metalness:.35,roughness:.12,depthWrite:false,side:T.DoubleSide});
+const glow=new T.MeshBasicMaterial({color:0xffcf9a});
+function box(parent,w,h,d,x,y,z,m){const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);parent.add(o);return o;}
 const development=[];
-const stairMat=new T.MeshStandardMaterial({color:0xb9c6db,metalness:.55,roughness:.3});
-const railMat=new T.MeshStandardMaterial({color:0x88c9ef,metalness:.65,roughness:.23});
-for(const [cx,bridgeY,side] of [[-.76,-.025,-1],[.76,-.59,1]]){
+for(const cx of [-.78,.78]){
+ for(const x of [cx-.27,cx+.27])for(const z of [-.28,.28])box(architecture,.025,1.8,.025,x,0,z,trim);
+ for(const y of [-.9,.9])box(architecture,.57,.035,.59,cx,y,0,floorMat);
+ for(const x of [cx-.27,cx+.27])box(architecture,.009,1.76,.55,x,0,0,glass);
+ for(const z of [-.28,.28])for(const x of [cx-.18,cx+.18])box(architecture,.012,1.76,.012,x,0,z,trim);
+ box(architecture,.55,.035,.56,cx,-.02,0,floorMat);
  const room=new T.Group();architecture.add(room);
- const materials=[stairMat.clone(),railMat.clone()];materials.forEach(m=>{m.transparent=true;m.opacity=0;m.depthWrite=false;});
- function block(w,h,d,x,y,z,kind=0){const m=new T.Mesh(new T.BoxGeometry(w,h,d),materials[kind]);m.position.set(x,y,z);room.add(m);}
- // Separate the stair lane from the occupied landing lane; no slabs cross the stair opening.
- for(let level=0;level<3;level++){
-  const y=bridgeY+level*.23;
-  block(.43,.018,.09,cx,y,.065);
-  block(.012,.075,.012,cx-.20,y+.045,.106,1);
-  block(.012,.075,.012,cx+.20,y+.045,.106,1);
-  block(.42,.009,.009,cx,y+.085,.106,1);
-  if(level<2){const dir=level%2===0?1:-1;
-   for(let j=0;j<9;j++){const f=j/8;block(.043,.018,.095,cx+dir*(-.17+.34*f),y+.23*f,-.045);}
-  }
+ for(const y of [.30,.62]){
+  box(room,.55,.025,.19,cx,y,-.16,floorMat);
+  box(room,.55,.012,.012,cx,y+.10,-.065,trim);
+  for(const x of [cx-.24,cx,cx+.24])box(room,.012,.10,.012,x,y+.05,-.065,trim);
  }
- development.push({room,materials,side,alpha:0,target:0});
+ for(let j=0;j<12;j++){const f=j/11;box(room,.14,.025,.045,cx-.18,-.005+.30*f,.24-.40*f,floorMat);}
+ for(let j=0;j<12;j++){const f=j/11;box(room,.14,.025,.045,cx+.18,.30+.32*f,-.20+.40*f,floorMat);}
+ box(room,.23,.025,.16,cx,.62,.16,floorMat);
+ box(room,.20,.045,.065,cx,.66,.20,trim);
+ development.push({room,delay:cx<0?8:29,alpha:0});
  room.visible=false;
 }
-let storyElapsed=0,lastStoryFrame=null;
-function developArchitecture(t,focusX,dt){
- for(const d of development){
-  d.target=t>(d.side===-1?8:24)?1:0;
-  d.alpha=T.MathUtils.lerp(d.alpha,d.target,1-Math.exp(-dt*1.4));
-  d.room.visible=d.alpha>.005;
-  for(const m of d.materials){m.opacity=d.alpha;m.depthWrite=d.alpha>.98;}
- }
+box(architecture,1.02,.035,.48,0,-.02,0,floorMat);
+box(architecture,1.02,.025,.48,0,.30,0,floorMat);
+for(const z of [-.24,.24]){
+ box(architecture,1.02,.012,.012,0,.12,z,glow);
+ for(let i=0;i<7;i++)box(architecture,.012,.30,.012,-.5+i/6,.14,z,trim);
 }
+let storyElapsed=0,lastStoryFrame=null;
+function developArchitecture(t){for(const d of development){d.alpha=T.MathUtils.smoothstep(t,d.delay,d.delay+3);d.room.visible=d.alpha>.005;}}
 const people=[];
 const mat=c=>new T.MeshStandardMaterial({color:c,roughness:.78});
 const shoe=mat(0x20232a),hair=mat(0x332820);
@@ -121,7 +79,7 @@ for(let i=0;i<5;i++){
 }
 function animatePassengers(t){people.forEach((p,i)=>{
  const q=(t*.045+i*.19)%2,u=q<=1?q:2-q,dir=q<=1?1:-1,x=80+80*u,y=82+(x-76)*50/88+25;
- p.position.set((x-120)/85,(105-y)/85,(i%2?1:-1)*.045);
+ p.position.set(-.94+1.88*u,.012,(i%2?1:-1)*.09);
  p.rotation.y=dir*Math.PI/2;
  const stride=t*7+i*1.7;
  p.userData.legs.forEach(({hip,knee},j)=>{const phase=stride+j*Math.PI;hip.rotation.x=.48*Math.sin(phase);knee.rotation.x=-.62*Math.max(0,Math.sin(phase));});
@@ -144,7 +102,7 @@ cinePart(new T.BoxGeometry(.025,.075,.10),cameraTrim,-.11,.015,-.035);
 cinePart(new T.BoxGeometry(.008,.045,.055),lensGlow,-.125,.015,-.035);
 
 // Rear-mounted military-style identification plate. Increment for each visual release.
-const visualSerial='HV-030';
+const visualSerial='HV-031';
 const tagCanvas=document.createElement('canvas');tagCanvas.width=512;tagCanvas.height=256;
 const tc=tagCanvas.getContext('2d');tc.beginPath();tc.roundRect(8,8,496,240,48);tc.clip();
 const metal=tc.createLinearGradient(0,0,0,256);metal.addColorStop(0,'#e1e5e9');metal.addColorStop(.5,'#9ba6ae');metal.addColorStop(1,'#c6cdd2');tc.fillStyle=metal;tc.fillRect(0,0,512,256);
@@ -157,7 +115,7 @@ const tag=cinePart(new T.PlaneGeometry(.174,.087),new T.MeshBasicMaterial({map:t
 scene.add(new T.AmbientLight(0xffffff,1.5));const light=new T.PointLight(0xffaaff,12);scene.add(light);const blue=new T.DirectionalLight(0x55bfff,3);blue.position.set(-3,2,4);scene.add(blue);
 const v=(x,y,z)=>new T.Vector3(x,y,z);
 // A directed journey: exterior establishing shot, then an interior traversal.
-const flight=new T.CatmullRomCurve3([v(-1.65,.65,1.35),v(-1.2,.35,.85),v(-.76,.16,.42),v(-.76,.10,.065),v(-.60,.10,.065),v(-.46,.04,0),v(-.25,-.07,0),v(0,-.22,0),v(.25,-.36,0),v(.50,-.50,0),v(.76,-.47,.065),v(.88,-.24,.065),v(.76,-.01,.065),v(.76,.04,.42),v(1.45,.55,1.2)],false,'centripetal');
+const flight=new T.CatmullRomCurve3([v(-2,.65,2),v(-1.4,.45,1.2),v(-.78,.16,.65),v(-.78,.15,.10),v(-.55,.15,0),v(0,.15,0),v(.55,.15,0),v(.78,.15,.10),v(.78,.42,.10),v(.78,.72,.10),v(.78,.75,.65),v(1.8,.8,2)],false,'centripetal');
 // Protect the complete swept camera route, including the trailing viewpoint.
 // Individual architectural pieces dissolve before the camera reaches them.
 const protectedPieces=[];
@@ -166,7 +124,7 @@ group.traverse(o=>{
  if(!o.isMesh&&!o.isLine)return;
  if(!o.geometry||!o.material||Array.isArray(o.material))return;
  // The original continuous H shell cannot open locally: dissolve it for interior travel.
- const shell=o.geometry===geo||o.geometry===edges;
+ const shell=false;if(people.some(p=>{let n=o;while(n){if(n===p)return true;n=n.parent;}return false;}))return;
  o.geometry.computeBoundingBox();
  const bounds=o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld);
  const original=o.material;
@@ -186,7 +144,7 @@ function protectRoute(u,eye,pos,dt){
  for(const item of protectedPieces){
   const {o,bounds,shell,original}=item;
   const distance=Math.min(...samples.map(p=>bounds.distanceToPoint(p)));
-  const target=shell?1-T.MathUtils.smoothstep(u,.06,.15)*(1-T.MathUtils.smoothstep(u,.89,.98)):T.MathUtils.smoothstep(distance,.085,.20);
+  const stage=development.find(d=>o.parent===d.room);const target=T.MathUtils.smoothstep(distance,.055,.12)*(stage?stage.alpha:1);
   item.alpha=target<item.alpha?Math.max(target,item.alpha-dt*3):Math.min(target,item.alpha+dt*1.2);
   // Hard safety gate: never retain a visible surface in the immediate clearance envelope.
   if(bounds.distanceToPoint(eye)<.055||bounds.distanceToPoint(pos)<.045)item.alpha=0;
@@ -196,7 +154,7 @@ function protectRoute(u,eye,pos,dt){
   o.visible=item.alpha>.005;
  }
 }
-let px=0,py=0,visible=true;host.addEventListener('pointermove',e=>{const r=host.getBoundingClientRect();px=(e.clientX-r.left)/r.width-.5;py=(e.clientY-r.top)/r.height-.5});host.addEventListener('pointerleave',()=>{px=py=0});const resize=()=>{const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()};new ResizeObserver(resize).observe(host);resize();new IntersectionObserver(([e])=>{visible=e.isIntersecting}).observe(host);renderer.domElement.addEventListener('webglcontextlost',()=>{host.classList.remove('hv-ready');renderer.domElement.style.display='none'});renderer.setAnimationLoop(ms=>{if(!visible||document.hidden)return;const t=ms*.001;animatePassengers(t);storyElapsed+=lastStoryFrame===null?0:Math.min(.1,(ms-lastStoryFrame)/1000);lastStoryFrame=ms;const u=Math.min(.999,storyElapsed/68);const pos=flight.getPoint(u);const tangent=flight.getTangent(u).normalize();const aim=flight.getPoint(Math.min(1,u+.035));developArchitecture(storyElapsed,pos.x,.016);cine.position.copy(pos);cine.lookAt(aim);const inside=T.MathUtils.smoothstep(u,.12,.24)*(1-T.MathUtils.smoothstep(u,.86,.98));const chase=pos.clone().addScaledVector(tangent,-T.MathUtils.lerp(1.65,.075,inside));chase.y+=T.MathUtils.lerp(.24,.025,inside);chase.x+=px*.12*(1-inside);camera.position.copy(chase);camera.fov=T.MathUtils.lerp(35,75,inside);camera.updateProjectionMatrix();camera.lookAt(aim);cine.scale.setScalar(T.MathUtils.lerp(1,.16,inside));protectRoute(u,chase,pos,.016);light.position.copy(pos);light.position.y+=.25;renderer.render(scene,camera);host.classList.add('hv-ready')});
+let px=0,py=0,visible=true;host.addEventListener('pointermove',e=>{const r=host.getBoundingClientRect();px=(e.clientX-r.left)/r.width-.5;py=(e.clientY-r.top)/r.height-.5});host.addEventListener('pointerleave',()=>{px=py=0});const resize=()=>{const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()};new ResizeObserver(resize).observe(host);resize();new IntersectionObserver(([e])=>{visible=e.isIntersecting}).observe(host);renderer.domElement.addEventListener('webglcontextlost',()=>{host.classList.remove('hv-ready');renderer.domElement.style.display='none'});renderer.setAnimationLoop(ms=>{if(!visible||document.hidden)return;const t=ms*.001;animatePassengers(t);storyElapsed+=lastStoryFrame===null?0:Math.min(.1,(ms-lastStoryFrame)/1000);lastStoryFrame=ms;const u=Math.min(.999,storyElapsed/90);const pos=flight.getPoint(u);const tangent=flight.getTangent(u).normalize();const aim=flight.getPoint(Math.min(1,u+.035));developArchitecture(storyElapsed,pos.x,.016);cine.position.copy(pos);cine.lookAt(aim);const inside=T.MathUtils.smoothstep(u,.12,.24)*(1-T.MathUtils.smoothstep(u,.86,.98));const chase=pos.clone().addScaledVector(tangent,-T.MathUtils.lerp(1.65,.075,inside));chase.y+=T.MathUtils.lerp(.24,.025,inside);chase.x+=px*.12*(1-inside);camera.position.copy(chase);camera.fov=T.MathUtils.lerp(35,75,inside);camera.updateProjectionMatrix();camera.lookAt(aim);cine.scale.setScalar(T.MathUtils.lerp(1,.16,inside));protectRoute(u,chase,pos,.016);light.position.copy(pos);light.position.y+=.25;renderer.render(scene,camera);host.classList.add('hv-ready')});
 }catch(e){console.warn('Hyperview orbital emblem fallback',e)}})();
 </script><style>
 @media(prefers-reduced-motion:no-preference){
