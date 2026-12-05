@@ -29,6 +29,19 @@ for(const y of [56,76,96,116,136,156])detailLine(35,y,76,y-23,transom);
 for(const y of [83,103,123,143,163,183])detailLine(164,y,205,y-23,transom);
 for(let x=87;x<164;x+=11){const y=82+(x-76)*50/88;detailLine(x,y,x,y+26,mullion);}
 for(const d of [7,20])detailLine(76,82+d,164,132+d,transom);
+
+// T5-inspired curved roof detailing, within the existing architectural masses.
+const roofMat=new T.MeshStandardMaterial({color:0x9eacc9,metalness:.65,roughness:.27});
+for(const [x0,y0] of [[35,43],[164,70]]){
+ const vertices=[],indices=[];
+ for(let i=0;i<=16;i++){const u=i/16,x=x0+41*u,y=y0-23*u+2.8-2.8*Math.sin(Math.PI*u);for(const z of [-.126,.126])vertices.push((x-120)/85,(105-y)/85,z);if(i<16){const j=i*2;indices.push(j,j+1,j+2,j+1,j+3,j+2)}}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));g.setIndex(indices);g.computeVertexNormals();const roof=new T.Mesh(g,roofMat);roof.material.side=T.DoubleSide;group.add(roof);
+ for(let i=1;i<8;i++){const u=i/8,x=x0+41*u,y=y0-23*u+2.8-2.8*Math.sin(Math.PI*u);const rib=new T.BufferGeometry().setFromPoints([new T.Vector3((x-120)/85,(105-y)/85,-.128),new T.Vector3((x-120)/85,(105-y)/85,.128)]);group.add(new T.Line(rib,mullion));}
+}
+// Warm interior lighting along the enclosed pedestrian bridge.
+const warm=new T.LineBasicMaterial({color:0xffcf9a,transparent:true,opacity:.72});
+detailLine(78,105,162,153,warm);
+detailLine(78,87,162,135,warm);
 const orbit=new T.Group();scene.add(orbit);const ring=new T.Mesh(new T.TorusGeometry(1.62,.012,8,128),new T.MeshBasicMaterial({color:0x9d79ff,transparent:true,opacity:.75}));orbit.add(ring);
 const glowCanvas=document.createElement('canvas');glowCanvas.width=glowCanvas.height=64;const ctx=glowCanvas.getContext('2d'),grad=ctx.createRadialGradient(32,32,0,32,32,32);grad.addColorStop(0,'white');grad.addColorStop(.15,'#ffd2ff');grad.addColorStop(.4,'#a477ff88');grad.addColorStop(1,'#a477ff00');ctx.fillStyle=grad;ctx.fillRect(0,0,64,64);const spark=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(glowCanvas),transparent:true,depthWrite:false,blending:T.AdditiveBlending}));spark.scale.set(.55,.55,1);orbit.add(spark);
 scene.add(new T.AmbientLight(0xffffff,1.5));const light=new T.PointLight(0xffaaff,12);scene.add(light);const blue=new T.DirectionalLight(0x55bfff,3);blue.position.set(-3,2,4);scene.add(blue);
