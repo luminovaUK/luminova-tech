@@ -57,9 +57,45 @@ const bridge=new T.Mesh(new T.BoxGeometry(Math.hypot(88,50)/85,.025,.24),floorMa
 const ceiling=bridge.clone();ceiling.position.y+=.27;architecture.add(ceiling);
 const lampMat=new T.MeshBasicMaterial({color:0xffd6a0});
 for(let i=0;i<8;i++){const x=82+i*11,y=82+(x-76)*50/88+5;const lamp=new T.Mesh(new T.BoxGeometry(.045,.012,.15),lampMat);lamp.position.set((x-120)/85,(105-y)/85,0);architecture.add(lamp);}
-const people=[];const bodyMat=new T.MeshStandardMaterial({color:0x283344,roughness:.7});const headMat=new T.MeshStandardMaterial({color:0xc6a38a,roughness:.8});
-for(let i=0;i<5;i++){const p=new T.Group();const body=new T.Mesh(new T.CapsuleGeometry(.018,.052,3,6),bodyMat);body.position.y=.055;p.add(body);const head=new T.Mesh(new T.SphereGeometry(.019,8,6),headMat);head.position.y=.108;p.add(head);architecture.add(p);people.push(p);}
-function animatePassengers(t){people.forEach((p,i)=>{const u=((t*.045+i*.19)%1),x=80+80*u,y=82+(x-76)*50/88+25;p.position.set((x-120)/85,(105-y)/85+.015*Math.abs(Math.sin(t*5+i)),(i%2?1:-1)*.045);});}
+const people=[];
+const mat=c=>new T.MeshStandardMaterial({color:c,roughness:.78});
+const shoe=mat(0x20232a),hair=mat(0x332820);
+function part(parent,geo,material,x,y,z){const m=new T.Mesh(geo,material);m.position.set(x,y,z);parent.add(m);return m;}
+function joint(parent,x,y,z){const g=new T.Group();g.position.set(x,y,z);parent.add(g);return g;}
+for(let i=0;i<5;i++){
+ const p=new T.Group(),skin=mat([0xcba48b,0x936348,0xe2bda1,0xb98665,0x79513d][i]),coat=mat([0x38516d,0xb19b82,0x536d60,0x823e43,0x505564][i]),trousers=mat([0x292e38,0x41424a,0x343f50,0x24282e,0x65584d][i]);
+ const pelvis=joint(p,0,.058,0);
+ part(pelvis,new T.SphereGeometry(.014,10,8),trousers,0,.004,0).scale.set(1.05,.65,.65);
+ part(pelvis,new T.CylinderGeometry(.017,.012,.034,10),coat,0,.024,0).scale.z=.68;
+ part(pelvis,new T.CylinderGeometry(.005,.006,.009,8),skin,0,.044,0);
+ part(pelvis,new T.SphereGeometry(.011,12,10),skin,0,.057,0).scale.set(.84,1.15,.9);
+ part(pelvis,new T.SphereGeometry(.011,12,8,0,Math.PI*2,0,Math.PI*.56),hair,0,.061,0).scale.set(.88,1,.96);
+ const legs=[],arms=[];
+ for(const side of [-1,1]){
+ const hip=joint(pelvis,side*.008,0,0);
+ part(hip,new T.CapsuleGeometry(.006,.017,4,8),trousers,0,-.014,0);
+ const knee=joint(hip,0,-.029,0);
+ part(knee,new T.CapsuleGeometry(.005,.016,4,8),trousers,0,-.013,0);
+ part(knee,new T.BoxGeometry(.011,.008,.018),shoe,0,-.027,.004);
+ legs.push({hip,knee});
+ const shoulder=joint(pelvis,side*.018,.035,0);
+ part(shoulder,new T.CapsuleGeometry(.0048,.014,4,8),coat,0,-.011,0);
+ const elbow=joint(shoulder,0,-.022,0);
+ part(elbow,new T.CapsuleGeometry(.004,.012,4,8),coat,0,-.009,0);
+ part(elbow,new T.SphereGeometry(.0045,8,6),skin,0,-.019,0);
+ arms.push({shoulder,elbow});
+ }
+ p.userData={legs,arms,pelvis};architecture.add(p);people.push(p);
+}
+function animatePassengers(t){people.forEach((p,i)=>{
+ const q=(t*.045+i*.19)%2,u=q<=1?q:2-q,dir=q<=1?1:-1,x=80+80*u,y=82+(x-76)*50/88+25;
+ p.position.set((x-120)/85,(105-y)/85,(i%2?1:-1)*.045);
+ p.rotation.y=dir*Math.PI/2;
+ const stride=t*7+i*1.7;
+ p.userData.legs.forEach(({hip,knee},j)=>{const phase=stride+j*Math.PI;hip.rotation.x=.48*Math.sin(phase);knee.rotation.x=-.62*Math.max(0,Math.sin(phase));});
+ p.userData.arms.forEach(({shoulder,elbow},j)=>{shoulder.rotation.x=-.35*Math.sin(stride+j*Math.PI);elbow.rotation.x=-.16;});
+ p.userData.pelvis.rotation.z=.025*Math.sin(stride);
+});}
 const orbit=new T.Group();scene.add(orbit);const ring=new T.Mesh(new T.TorusGeometry(1.62,.012,8,128),new T.MeshBasicMaterial({color:0x9d79ff,transparent:true,opacity:.75}));orbit.add(ring);
 const glowCanvas=document.createElement('canvas');glowCanvas.width=glowCanvas.height=64;const ctx=glowCanvas.getContext('2d'),grad=ctx.createRadialGradient(32,32,0,32,32,32);grad.addColorStop(0,'white');grad.addColorStop(.15,'#ffd2ff');grad.addColorStop(.4,'#a477ff88');grad.addColorStop(1,'#a477ff00');ctx.fillStyle=grad;ctx.fillRect(0,0,64,64);const spark=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(glowCanvas),transparent:true,depthWrite:false,blending:T.AdditiveBlending}));spark.scale.set(.55,.55,1);orbit.add(spark);
 scene.add(new T.AmbientLight(0xffffff,1.5));const light=new T.PointLight(0xffaaff,12);scene.add(light);const blue=new T.DirectionalLight(0x55bfff,3);blue.position.set(-3,2,4);scene.add(blue);
