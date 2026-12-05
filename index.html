@@ -144,7 +144,7 @@ cinePart(new T.BoxGeometry(.025,.075,.10),cameraTrim,-.11,.015,-.035);
 cinePart(new T.BoxGeometry(.008,.045,.055),lensGlow,-.125,.015,-.035);
 
 // Rear-mounted military-style identification plate. Increment for each visual release.
-const visualSerial='HV-029';
+const visualSerial='HV-030';
 const tagCanvas=document.createElement('canvas');tagCanvas.width=512;tagCanvas.height=256;
 const tc=tagCanvas.getContext('2d');tc.beginPath();tc.roundRect(8,8,496,240,48);tc.clip();
 const metal=tc.createLinearGradient(0,0,0,256);metal.addColorStop(0,'#e1e5e9');metal.addColorStop(.5,'#9ba6ae');metal.addColorStop(1,'#c6cdd2');tc.fillStyle=metal;tc.fillRect(0,0,512,256);
@@ -158,7 +158,45 @@ scene.add(new T.AmbientLight(0xffffff,1.5));const light=new T.PointLight(0xffaaf
 const v=(x,y,z)=>new T.Vector3(x,y,z);
 // A directed journey: exterior establishing shot, then an interior traversal.
 const flight=new T.CatmullRomCurve3([v(-1.65,.65,1.35),v(-1.2,.35,.85),v(-.76,.16,.42),v(-.76,.10,.065),v(-.60,.10,.065),v(-.46,.04,0),v(-.25,-.07,0),v(0,-.22,0),v(.25,-.36,0),v(.50,-.50,0),v(.76,-.47,.065),v(.88,-.24,.065),v(.76,-.01,.065),v(.76,.04,.42),v(1.45,.55,1.2)],false,'centripetal');
-let px=0,py=0,visible=true;host.addEventListener('pointermove',e=>{const r=host.getBoundingClientRect();px=(e.clientX-r.left)/r.width-.5;py=(e.clientY-r.top)/r.height-.5});host.addEventListener('pointerleave',()=>{px=py=0});const resize=()=>{const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()};new ResizeObserver(resize).observe(host);resize();new IntersectionObserver(([e])=>{visible=e.isIntersecting}).observe(host);renderer.domElement.addEventListener('webglcontextlost',()=>{host.classList.remove('hv-ready');renderer.domElement.style.display='none'});renderer.setAnimationLoop(ms=>{if(!visible||document.hidden)return;const t=ms*.001;animatePassengers(t);storyElapsed+=lastStoryFrame===null?0:Math.min(.1,(ms-lastStoryFrame)/1000);lastStoryFrame=ms;const u=Math.min(.999,storyElapsed/68);const pos=flight.getPoint(u);const tangent=flight.getTangent(u).normalize();const aim=flight.getPoint(Math.min(1,u+.035));developArchitecture(storyElapsed,pos.x,.016);cine.position.copy(pos);cine.lookAt(aim);const inside=T.MathUtils.smoothstep(u,.12,.24)*(1-T.MathUtils.smoothstep(u,.86,.98));const chase=pos.clone().addScaledVector(tangent,-T.MathUtils.lerp(1.65,.075,inside));chase.y+=T.MathUtils.lerp(.24,.025,inside);chase.x+=px*.12*(1-inside);camera.position.copy(chase);camera.fov=T.MathUtils.lerp(35,75,inside);camera.updateProjectionMatrix();camera.lookAt(aim);cine.scale.setScalar(T.MathUtils.lerp(1,.16,inside));light.position.copy(pos);light.position.y+=.25;renderer.render(scene,camera);host.classList.add('hv-ready')});
+// Protect the complete swept camera route, including the trailing viewpoint.
+// Individual architectural pieces dissolve before the camera reaches them.
+const protectedPieces=[];
+group.updateMatrixWorld(true);
+group.traverse(o=>{
+ if(!o.isMesh&&!o.isLine)return;
+ if(!o.geometry||!o.material||Array.isArray(o.material))return;
+ // The original continuous H shell cannot open locally: dissolve it for interior travel.
+ const shell=o.geometry===geo||o.geometry===edges;
+ o.geometry.computeBoundingBox();
+ const bounds=o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld);
+ const original=o.material;
+ o.material=original.clone();
+ protectedPieces.push({o,bounds,shell,original,base:original.opacity,alpha:1});
+});
+function routeView(u){
+ const p=flight.getPoint(u),dir=flight.getTangent(u).normalize();
+ const inside=T.MathUtils.smoothstep(u,.12,.24)*(1-T.MathUtils.smoothstep(u,.86,.98));
+ const eye=p.clone().addScaledVector(dir,-T.MathUtils.lerp(1.65,.075,inside));
+ eye.y+=T.MathUtils.lerp(.24,.025,inside);
+ return {p,eye,inside};
+}
+function protectRoute(u,eye,pos,dt){
+ const samples=[eye,pos];
+ for(let i=1;i<=12;i++){const q=routeView(Math.min(.999,u+i*.006));samples.push(q.eye,q.p);}
+ for(const item of protectedPieces){
+  const {o,bounds,shell,original}=item;
+  const distance=Math.min(...samples.map(p=>bounds.distanceToPoint(p)));
+  const target=shell?1-T.MathUtils.smoothstep(u,.06,.15)*(1-T.MathUtils.smoothstep(u,.89,.98)):T.MathUtils.smoothstep(distance,.085,.20);
+  item.alpha=target<item.alpha?Math.max(target,item.alpha-dt*3):Math.min(target,item.alpha+dt*1.2);
+  // Hard safety gate: never retain a visible surface in the immediate clearance envelope.
+  if(bounds.distanceToPoint(eye)<.055||bounds.distanceToPoint(pos)<.045)item.alpha=0;
+  o.material.opacity=original.opacity*item.alpha;
+  o.material.transparent=original.transparent||item.alpha<.999;
+  o.material.depthWrite=original.depthWrite&&item.alpha>.98;
+  o.visible=item.alpha>.005;
+ }
+}
+let px=0,py=0,visible=true;host.addEventListener('pointermove',e=>{const r=host.getBoundingClientRect();px=(e.clientX-r.left)/r.width-.5;py=(e.clientY-r.top)/r.height-.5});host.addEventListener('pointerleave',()=>{px=py=0});const resize=()=>{const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()};new ResizeObserver(resize).observe(host);resize();new IntersectionObserver(([e])=>{visible=e.isIntersecting}).observe(host);renderer.domElement.addEventListener('webglcontextlost',()=>{host.classList.remove('hv-ready');renderer.domElement.style.display='none'});renderer.setAnimationLoop(ms=>{if(!visible||document.hidden)return;const t=ms*.001;animatePassengers(t);storyElapsed+=lastStoryFrame===null?0:Math.min(.1,(ms-lastStoryFrame)/1000);lastStoryFrame=ms;const u=Math.min(.999,storyElapsed/68);const pos=flight.getPoint(u);const tangent=flight.getTangent(u).normalize();const aim=flight.getPoint(Math.min(1,u+.035));developArchitecture(storyElapsed,pos.x,.016);cine.position.copy(pos);cine.lookAt(aim);const inside=T.MathUtils.smoothstep(u,.12,.24)*(1-T.MathUtils.smoothstep(u,.86,.98));const chase=pos.clone().addScaledVector(tangent,-T.MathUtils.lerp(1.65,.075,inside));chase.y+=T.MathUtils.lerp(.24,.025,inside);chase.x+=px*.12*(1-inside);camera.position.copy(chase);camera.fov=T.MathUtils.lerp(35,75,inside);camera.updateProjectionMatrix();camera.lookAt(aim);cine.scale.setScalar(T.MathUtils.lerp(1,.16,inside));protectRoute(u,chase,pos,.016);light.position.copy(pos);light.position.y+=.25;renderer.render(scene,camera);host.classList.add('hv-ready')});
 }catch(e){console.warn('Hyperview orbital emblem fallback',e)}})();
 </script><style>
 @media(prefers-reduced-motion:no-preference){
