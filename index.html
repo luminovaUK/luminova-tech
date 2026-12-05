@@ -57,6 +57,28 @@ const bridge=new T.Mesh(new T.BoxGeometry(Math.hypot(88,50)/85,.025,.24),floorMa
 const ceiling=bridge.clone();ceiling.position.y+=.27;architecture.add(ceiling);
 const lampMat=new T.MeshBasicMaterial({color:0xffd6a0});
 for(let i=0;i<8;i++){const x=82+i*11,y=82+(x-76)*50/88+5;const lamp=new T.Mesh(new T.BoxGeometry(.045,.012,.15),lampMat);lamp.position.set((x-120)/85,(105-y)/85,0);architecture.add(lamp);}
+
+// Evolving circulation: level landings, alternating stair flights and occupied terraces.
+const development=[];
+const stairMat=new T.MeshStandardMaterial({color:0xb9c6db,metalness:.55,roughness:.3});
+const railMat=new T.MeshStandardMaterial({color:0x88c9ef,metalness:.65,roughness:.23});
+function buildStage(mesh,x,y,z,delay){mesh.position.set(x,y,z);architecture.add(mesh);development.push({mesh,delay});return mesh;}
+function block(w,h,d,x,y,z,delay,material=stairMat){return buildStage(new T.Mesh(new T.BoxGeometry(w,h,d),material),x,y,z,delay);}
+for(const [cx,bridgeY,offset] of [[-.76,-.025,0],[.76,-.59,13]]){
+ for(let level=-1;level<=2;level++){
+  const y=bridgeY+level*.23,delay=2+offset+(level+1)*3;
+  block(.43,.022,.30,cx,y,0,delay);
+  block(.43,.025,.10,cx,y,.19,delay+1);
+  block(.43,.012,.012,cx,y+.09,.235,delay+2,railMat);
+  for(const x of [-.19,0,.19])block(.012,.09,.012,cx+x,y+.045,.235,delay+2,railMat);
+  if(level<2){const dir=level%2===0?1:-1;
+   for(let j=0;j<9;j++){const f=(j+1)/9;block(.046,.024,.12,cx+dir*(-.18+.36*f),y+.23*f,-.045,delay+2+f*2);}
+  }
+  if(level%2===0){block(.12,.035,.065,cx-.12,y+.045,.13,delay+4);block(.12,.055,.018,cx-.12,y+.075,.16,delay+4);}
+ }
+}
+let storyStart=null,storyElapsed=0,lastStoryFrame=null;
+function developArchitecture(t){for(const {mesh,delay} of development){const f=T.MathUtils.smoothstep(t,delay,delay+1.2);mesh.visible=f>.001;mesh.scale.set(1,Math.max(.001,f),1);}}
 const people=[];
 const mat=c=>new T.MeshStandardMaterial({color:c,roughness:.78});
 const shoe=mat(0x20232a),hair=mat(0x332820);
@@ -115,7 +137,7 @@ scene.add(new T.AmbientLight(0xffffff,1.5));const light=new T.PointLight(0xffaaf
 const v=(x,y,z)=>new T.Vector3(x,y,z);
 const flight=new T.CatmullRomCurve3([v(-1.65,.65,1.35),v(-.82,.95,.75),v(-.65,.32,.65),v(-.42,.02,.62),v(.02,-.12,.65),v(.48,-.38,.62),v(1.12,-.35,.72),v(1.55,.35,.9),v(.85,.85,-.85),v(-.85,.85,-.9)],true,'centripetal');
 const focusPath=new T.CatmullRomCurve3([v(-.65,.2,0),v(-.7,.45,0),v(-.65,.05,0),v(-.38,-.05,0),v(0,-.22,0),v(.4,-.42,0),v(.75,-.45,0),v(.75,.1,0),v(.5,.3,0),v(-.65,.3,0)],true,'centripetal');
-let px=0,py=0,visible=true;host.addEventListener('pointermove',e=>{const r=host.getBoundingClientRect();px=(e.clientX-r.left)/r.width-.5;py=(e.clientY-r.top)/r.height-.5});host.addEventListener('pointerleave',()=>{px=py=0});const resize=()=>{const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()};new ResizeObserver(resize).observe(host);resize();new IntersectionObserver(([e])=>{visible=e.isIntersecting}).observe(host);renderer.domElement.addEventListener('webglcontextlost',()=>{host.classList.remove('hv-ready');renderer.domElement.style.display='none'});renderer.setAnimationLoop(ms=>{if(!visible||document.hidden)return;const t=ms*.001;animatePassengers(t);const u=(t%52)/52;const pos=flight.getPointAt(u);const aim=focusPath.getPoint(u);cine.position.copy(pos);cine.lookAt(aim);const outward=pos.clone().sub(aim).normalize();const tangent=flight.getTangentAt(u);const chase=pos.clone().addScaledVector(outward,1.55).addScaledVector(tangent,-.48);chase.y+=.30+py*.12;chase.x+=px*.18;camera.position.copy(chase);camera.lookAt(pos.clone().lerp(aim,.62));light.position.copy(pos);light.position.y+=.25;renderer.render(scene,camera);host.classList.add('hv-ready')});
+let px=0,py=0,visible=true;host.addEventListener('pointermove',e=>{const r=host.getBoundingClientRect();px=(e.clientX-r.left)/r.width-.5;py=(e.clientY-r.top)/r.height-.5});host.addEventListener('pointerleave',()=>{px=py=0});const resize=()=>{const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()};new ResizeObserver(resize).observe(host);resize();new IntersectionObserver(([e])=>{visible=e.isIntersecting}).observe(host);renderer.domElement.addEventListener('webglcontextlost',()=>{host.classList.remove('hv-ready');renderer.domElement.style.display='none'});renderer.setAnimationLoop(ms=>{if(!visible||document.hidden)return;const t=ms*.001;animatePassengers(t);storyElapsed+=lastStoryFrame===null?0:Math.min(.1,(ms-lastStoryFrame)/1000);lastStoryFrame=ms;developArchitecture(storyElapsed);const u=(storyElapsed%52)/52;const pos=flight.getPointAt(u);const aim=focusPath.getPoint(u);cine.position.copy(pos);cine.lookAt(aim);const outward=pos.clone().sub(aim).normalize();const tangent=flight.getTangentAt(u);const chase=pos.clone().addScaledVector(outward,1.55).addScaledVector(tangent,-.48);chase.y+=.30+py*.12;chase.x+=px*.18;camera.position.copy(chase);camera.lookAt(pos.clone().lerp(aim,.62));light.position.copy(pos);light.position.y+=.25;renderer.render(scene,camera);host.classList.add('hv-ready')});
 }catch(e){console.warn('Hyperview orbital emblem fallback',e)}})();
 </script><style>
 @media(prefers-reduced-motion:no-preference){
