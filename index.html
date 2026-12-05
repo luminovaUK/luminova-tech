@@ -17,6 +17,18 @@ const geo=new T.ExtrudeGeometry(shape,{depth:.20,bevelEnabled:true,bevelSize:.02
 const colors=new Float32Array(geo.attributes.position.count*3);const a=new T.Color('#35bdf5'),b=new T.Color('#8d70ff'),c=new T.Color('#ff9d88');for(let i=0;i<geo.attributes.position.count;i++){const x=geo.attributes.position.getX(i),y=geo.attributes.position.getY(i),v=T.MathUtils.clamp((x+y*.4+1.3)/2.6,0,1);const col=v<.5?a.clone().lerp(b,v*2):b.clone().lerp(c,(v-.5)*2);col.toArray(colors,i*3)}geo.setAttribute('color',new T.BufferAttribute(colors,3));
 group.add(new T.Mesh(geo,new T.MeshPhysicalMaterial({vertexColors:true,transparent:true,opacity:.42,metalness:.35,roughness:.16,clearcoat:1,side:T.DoubleSide,depthWrite:false})));
 const edges=new T.EdgesGeometry(geo,35);const ec=[];for(let i=0;i<edges.attributes.position.count;i++){const x=edges.attributes.position.getX(i),y=edges.attributes.position.getY(i),v=T.MathUtils.clamp((x+y*.4+1.3)/2.6,0,1);(v<.5?a.clone().lerp(b,v*2):b.clone().lerp(c,(v-.5)*2)).toArray(ec,i*3)}edges.setAttribute('color',new T.Float32BufferAttribute(ec,3));group.add(new T.LineSegments(edges,new T.LineBasicMaterial({vertexColors:true})));
+
+// Architectural glazing details, clipped to the existing H silhouette.
+const facade=new T.Group();group.add(facade);
+const mullion=new T.LineBasicMaterial({color:0xbadfff,transparent:true,opacity:.48});
+const transom=new T.LineBasicMaterial({color:0xc6b5ff,transparent:true,opacity:.36});
+function detailLine(x1,y1,x2,y2,mat){for(const z of [-.126,.126]){const g=new T.BufferGeometry().setFromPoints([new T.Vector3((x1-120)/85,(105-y1)/85,z),new T.Vector3((x2-120)/85,(105-y2)/85,z)]);facade.add(new T.Line(g,mat));}}
+for(const x of [45,55,65])detailLine(x,43-(x-35)*23/41,x,163-(x-35)*23/41,mullion);
+for(const x of [174,184,194])detailLine(x,70-(x-164)*23/41,x,189-(x-164)*24/41,mullion);
+for(const y of [56,76,96,116,136,156])detailLine(35,y,76,y-23,transom);
+for(const y of [83,103,123,143,163,183])detailLine(164,y,205,y-23,transom);
+for(let x=87;x<164;x+=11){const y=82+(x-76)*50/88;detailLine(x,y,x,y+26,mullion);}
+for(const d of [7,20])detailLine(76,82+d,164,132+d,transom);
 const orbit=new T.Group();scene.add(orbit);const ring=new T.Mesh(new T.TorusGeometry(1.62,.012,8,128),new T.MeshBasicMaterial({color:0x9d79ff,transparent:true,opacity:.75}));orbit.add(ring);
 const glowCanvas=document.createElement('canvas');glowCanvas.width=glowCanvas.height=64;const ctx=glowCanvas.getContext('2d'),grad=ctx.createRadialGradient(32,32,0,32,32,32);grad.addColorStop(0,'white');grad.addColorStop(.15,'#ffd2ff');grad.addColorStop(.4,'#a477ff88');grad.addColorStop(1,'#a477ff00');ctx.fillStyle=grad;ctx.fillRect(0,0,64,64);const spark=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(glowCanvas),transparent:true,depthWrite:false,blending:T.AdditiveBlending}));spark.scale.set(.55,.55,1);orbit.add(spark);
 scene.add(new T.AmbientLight(0xffffff,1.5));const light=new T.PointLight(0xffaaff,12);scene.add(light);const blue=new T.DirectionalLight(0x55bfff,3);blue.position.set(-3,2,4);scene.add(blue);
